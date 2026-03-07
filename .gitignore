@@ -1,0 +1,10 @@
+node_modules
+build
+.wrangler
+.DS_Store
+.idea
+.mcp.json
+.env
+.env.*
+data/*.json
+output/generated/**

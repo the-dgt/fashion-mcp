@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "types": [
+      "@cloudflare/workers-types",
+      "node"
+    ]
+  },
+  "include": [
+    "src/auth.ts",
+    "src/worker.ts",
+    "src/worker*.ts",
+    "src/types.ts",
+    "src/workflow.ts"
+  ]
+}

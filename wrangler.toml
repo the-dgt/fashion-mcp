@@ -1,0 +1,31 @@
+name = "fashion"
+main = "src/worker.ts"
+compatibility_date = "2025-03-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image-preview"
+GEMINI_CASTING_MODEL = "gemini-3.1-flash-image-preview"
+GEMINI_FINAL_MODEL = "gemini-3-pro-image-preview"
+IMAGE_GENERATION_CONCURRENCY = "3"
+# Optional OAuth 2.1 / Bearer auth (open dev mode when unset):
+# MCP_AUTH_ISSUER = "https://auth.example.com"
+# MCP_AUTH_JWKS_URI = "https://auth.example.com/.well-known/jwks.json"
+# MCP_AUTH_AUDIENCE = "https://fashion.<your-subdomain>.workers.dev/mcp"
+# MCP_AUTH_SCOPES = "mcp:tools"
+
+[[durable_objects.bindings]]
+name = "FASHION_SESSIONS"
+class_name = "FashionSessionDurableObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["FashionSessionDurableObject"]
+
+[[r2_buckets]]
+binding = "FASHION_ASSETS"
+bucket_name = "fashion-assets"
+preview_bucket_name = "fashion-assets-dev"
+
+[images]
+binding = "IMAGES"
