@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "fashion": {
+      "type": "http",
+      "url": "https://fashion.<your-subdomain>.workers.dev/mcp"
+    }
+  }
+}
