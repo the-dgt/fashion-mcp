@@ -3,6 +3,12 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { putTextAsset, buildAssetKey, getAssetResponse, buildAssetUrl } from "./workerAssetStore.js";
+import {
+  authenticateRequest,
+  buildProtectedResourceMetadata,
+  isOAuthConfigured,
+  type WorkerAuthEnv
+} from "./auth.js";
 import { resourceLinksFromUrls, type ResourceLinkBlock } from "./workerMedia.js";
 import { createEmptySession, FashionSessionDurableObject, loadSession, saveSession, type WorkerSessionEnv } from "./workerStore.js";
 import {
@@ -36,7 +42,7 @@ import {
   VISUAL_DNA_CONFIRM_OPTIONS
 } from "./workflow.js";
 
-export type WorkerEnv = WorkerSessionEnv & {
+export type WorkerEnv = WorkerSessionEnv & WorkerAuthEnv & {
   FASHION_ASSETS: R2Bucket;
   IMAGES?: ImagesBinding;
   GEMINI_API_KEY?: string;
@@ -2058,14 +2064,29 @@ export default {
         headers: {
           "access-control-allow-origin": "*",
           "access-control-allow-methods": "GET,POST,DELETE,OPTIONS",
-          "access-control-allow-headers": "content-type,mcp-session-id,last-event-id,mcp-protocol-version",
-          "access-control-expose-headers": "mcp-session-id,mcp-protocol-version"
+          "access-control-allow-headers": "authorization,content-type,mcp-session-id,last-event-id,mcp-protocol-version",
+          "access-control-expose-headers": "www-authenticate,mcp-session-id,mcp-protocol-version"
         }
       });
     }
 
     if (url.pathname === "/health") {
       return Response.json({ ok: true, service: "fashion" });
+    }
+
+    if (
+      url.pathname === "/.well-known/oauth-protected-resource" ||
+      url.pathname === "/.well-known/oauth-protected-resource/mcp"
+    ) {
+      if (!isOAuthConfigured(env)) {
+        return new Response("OAuth protected resource metadata not configured", { status: 404 });
+      }
+      return Response.json(buildProtectedResourceMetadata(publicBaseUrl, env), {
+        headers: {
+          "access-control-allow-origin": "*",
+          "cache-control": "public, max-age=300"
+        }
+      });
     }
 
     if (url.pathname.startsWith("/assets/")) {
@@ -2084,6 +2105,11 @@ export default {
           "access-control-allow-origin": "*"
         }
       });
+    }
+
+    const auth = await authenticateRequest(request, env, publicBaseUrl);
+    if (!auth.ok) {
+      return auth.response;
     }
 
     const server = createServer(env, publicBaseUrl);
